@@ -10,8 +10,8 @@
   <link rel="manifest" href="manifest.webmanifest">
   <link rel="apple-touch-icon" href="icon-180.png">
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23faf6f0'/%3E%3Crect x='15' y='9' width='37' height='47' rx='5' fill='%23e4c7b4' stroke='%23825b48' stroke-width='3'/%3E%3Cpath d='M23 10v44M32 24h12M32 32h12' stroke='%23825b48' stroke-width='3'/%3E%3C/svg%3E">
-  <link rel="stylesheet" href="styles.css">
-  <script src="app.js" defer></script>
+  <link rel="stylesheet" href="styles.css?v=3">
+  <script src="app.js?v=3" defer></script>
   <title>心に残る言葉</title>
 </head>
 <body>
@@ -20,13 +20,21 @@
     <p id="notice" class="notice" role="status" aria-live="polite" hidden></p>
     <section id="list-view" aria-labelledby="list-heading">
       <div class="section-heading"><h2 id="list-heading" tabindex="-1">しまっておいた言葉</h2><span id="count">0件</span></div>
-      <div id="entries" class="entries"></div>
+      <div class="view-switch" role="group" aria-label="表示の切り替え"><button id="mode-calendar" type="button" aria-pressed="true">カレンダー</button><button id="mode-list" type="button" aria-pressed="false">一覧</button></div>
+      <div id="calendar-box" class="calendar-box">
+        <div class="cal-head"><button id="cal-prev" class="cal-nav" type="button" aria-label="前の月">＜</button><h3 id="cal-title" class="cal-title" aria-live="polite"></h3><button id="cal-next" class="cal-nav" type="button" aria-label="次の月">＞</button></div>
+        <p class="cal-sub"><span id="cal-month-count"></span><button id="cal-today" class="cal-today" type="button" hidden>今月へもどる</button></p>
+        <div class="cal-week" aria-hidden="true"><span class="sun">日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span class="sat">土</span></div>
+        <div id="cal-grid" class="cal-grid"></div>
+        <div id="day-panel" class="day-panel"></div>
+      </div>
+      <div id="entries" class="entries" hidden></div>
       <div id="empty" class="empty"><span class="quote-mark" aria-hidden="true">“</span><h3>忘れたくない言葉を、ひとつ。</h3><p>誰かがくれたひと言も、<br>本の中で出会った言葉も。<br>そのときの気持ちと一緒に残せます。</p></div>
       <details class="storage-info"><summary>記録の保存について</summary><p>記録は、このiPhoneのこのブラウザに保存されます。ほかの人に公開されません。</p><p>機種変更やブラウザのデータ削除では、記録は引き継がれません。プライベートブラウズでは使わないでください。</p></details>
       <div class="bottom-action"><button id="add" class="primary" type="button"><span aria-hidden="true">＋</span> 言葉を残す</button></div>
     </section>
     <section id="form-view" aria-labelledby="form-heading" hidden>
-      <button class="back" type="button" data-back>〈 一覧へ</button>
+      <button class="back" type="button" data-back>〈 もどる</button>
       <h2 id="form-heading" tabindex="-1">心に残った言葉を残す</h2>
       <form id="entry-form">
         <div class="field"><label for="date">日付</label><input id="date" name="date" type="date" required></div>
@@ -38,7 +46,7 @@
       </form>
     </section>
     <section id="detail-view" aria-labelledby="detail-heading" hidden>
-      <button class="back" type="button" data-back>〈 一覧へ</button>
+      <button class="back" type="button" data-back>〈 もどる</button>
       <h2 id="detail-heading" class="reading-title" tabindex="-1">大切にしまった言葉</h2>
       <article class="reading"><dl><div class="read-date"><dt>日付</dt><dd id="read-date"></dd></div><div class="read-quote"><dt>心に残った言葉</dt><dd id="read-words"></dd></div><div><dt>誰が言った言葉か</dt><dd id="read-speaker"></dd></div><div class="read-thoughts"><dt>この言葉を聞いて、私はどう思ったか</dt><dd id="read-thoughts"></dd></div></dl><span class="end-mark" aria-hidden="true">◇</span></article>
       <div class="detail-actions"><button id="edit" class="secondary" type="button">直す</button><button id="delete" class="secondary danger" type="button">消す</button></div>
