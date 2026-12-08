@@ -34,22 +34,94 @@
       if (unreadable) notice('一部の記録を読み込めませんでした。保存済みのデータは変更していません。', true);
     } catch { notice('記録を読み込めません。このブラウザで保存が許可されているか確認してください。', true); }
   }
+  const MODE = 'heart-words:v1:viewmode';
+  let mode = 'calendar', calYear, calMonth, selDay = null;
+  try { if (localStorage.getItem(MODE) === 'list') mode = 'list'; } catch { /* Use calendar. */ }
+  (() => { const d = new Date(); calYear = d.getFullYear(); calMonth = d.getMonth(); })();
+  const pad = n => String(n).padStart(2,'0');
+  const LEAF = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19C5 10 11 5 20 4c0 9-5 15-14 15" fill="#8d9a68"/><path d="M5 19c3-5 7-9 12-12" stroke="#5f6c3e" stroke-width="1.6" fill="none" stroke-linecap="round"/></svg>';
+  function makeCard(item, showDate = true) {
+    const card = document.createElement('button'); card.type = 'button'; card.className = 'entry-card';
+    const date = document.createElement('time'); date.dateTime = item.date; date.textContent = formatDate(item.date);
+    const words = document.createElement('span'); words.className = 'card-words'; words.textContent = item.words;
+    const bottom = document.createElement('span'); bottom.className = 'card-bottom';
+    const speaker = document.createElement('span'); speaker.className = 'card-speaker'; speaker.textContent = item.speaker || '誰の言葉かは未記入';
+    const open = document.createElement('span'); open.className = 'card-open'; open.textContent = '読む 〉';
+    bottom.append(speaker,open);
+    if (showDate) card.append(date);
+    card.append(words,bottom);
+    card.addEventListener('click',()=> { location.hash = `entry/${encodeURIComponent(item.id)}`; });
+    return card;
+  }
+  function byDate() { const map = new Map(); for (const e of entries) { if (!map.has(e.date)) map.set(e.date,[]); map.get(e.date).push(e); } return map; }
+  function renderDayPanel(map) {
+    const panel = $('day-panel'); panel.replaceChildren();
+    if (!selDay || !map.has(selDay)) {
+      const hint = document.createElement('p'); hint.className = 'day-hint';
+      hint.innerHTML = `${LEAF}<span>葉っぱの印がある日を押すと、<br>その日の言葉が出てきます。</span>`;
+      panel.append(hint); return;
+    }
+    const list = map.get(selDay);
+    const head = document.createElement('h3'); head.className = 'day-title'; head.id = 'day-title'; head.tabIndex = -1;
+    head.textContent = `${formatDate(selDay)}の言葉（${list.length}件）`;
+    const wrap = document.createElement('div'); wrap.className = 'entries';
+    for (const item of list) wrap.append(makeCard(item,false));
+    panel.append(head,wrap);
+  }
+  function renderCalendar() {
+    const map = byDate();
+    $('cal-title').textContent = `${calYear}年 ${calMonth+1}月`;
+    const now = new Date(), isNow = now.getFullYear() === calYear && now.getMonth() === calMonth;
+    $('cal-today').hidden = isNow;
+    const prefix = `${calYear}-${pad(calMonth+1)}-`;
+    const monthCount = entries.filter(e => e.date.startsWith(prefix)).length;
+    $('cal-month-count').textContent = monthCount ? `この月の言葉 ${monthCount}件` : 'この月の言葉は、まだありません';
+    const grid = $('cal-grid'); grid.replaceChildren();
+    const first = new Date(calYear,calMonth,1).getDay(), days = new Date(calYear,calMonth+1,0).getDate();
+    const todayStr = today();
+    for (let i=0;i<first;i++) { const s = document.createElement('span'); s.className = 'cal-cell blank'; grid.append(s); }
+    for (let d=1; d<=days; d++) {
+      const key = prefix + pad(d), list = map.get(key), dow = (first + d - 1) % 7;
+      const cell = document.createElement(list ? 'button' : 'span');
+      cell.className = 'cal-cell' + (list ? ' has' : '') + (key === todayStr ? ' today' : '') + (key === selDay ? ' selected' : '') + (dow === 0 ? ' sun' : dow === 6 ? ' sat' : '');
+      const num = document.createElement('span'); num.className = 'cal-num'; num.textContent = d;
+      cell.append(num);
+      if (list) {
+        cell.type = 'button';
+        cell.setAttribute('aria-label', `${calMonth+1}月${d}日、言葉${list.length}件`);
+        if (key === selDay) cell.setAttribute('aria-pressed','true');
+        const mark = document.createElement('span'); mark.className = 'cal-mark'; mark.innerHTML = LEAF + (list.length > 1 ? `<b>${list.length}</b>` : '');
+        cell.append(mark);
+        cell.addEventListener('click',()=> {
+          selDay = key; renderCalendar();
+          const t = $('day-title'); if (t) { t.focus({preventScroll:true}); t.scrollIntoView({behavior:'smooth',block:'start'}); }
+        });
+      }
+      grid.append(cell);
+    }
+    renderDayPanel(map);
+  }
+  function moveMonth(step) { calMonth += step; if (calMonth < 0) { calMonth = 11; calYear--; } if (calMonth > 11) { calMonth = 0; calYear++; } selDay = null; renderCalendar(); }
+  function applyMode() {
+    $('mode-calendar').setAttribute('aria-pressed', String(mode === 'calendar'));
+    $('mode-list').setAttribute('aria-pressed', String(mode === 'list'));
+    $('calendar-box').hidden = mode !== 'calendar';
+    $('entries').hidden = mode !== 'list';
+  }
+  function setMode(m) { mode = m; try { localStorage.setItem(MODE,m); } catch { /* Not important. */ } applyMode(); }
+  $('mode-calendar').addEventListener('click',()=>setMode('calendar'));
+  $('mode-list').addEventListener('click',()=>setMode('list'));
+  $('cal-prev').addEventListener('click',()=>moveMonth(-1));
+  $('cal-next').addEventListener('click',()=>moveMonth(1));
+  $('cal-today').addEventListener('click',()=> { const d = new Date(); calYear = d.getFullYear(); calMonth = d.getMonth(); selDay = null; renderCalendar(); });
   function renderList() {
     loadEntries();
     $('count').textContent = `${entries.length}件`;
     $('empty').hidden = entries.length > 0;
     $('entries').replaceChildren();
-    for (const item of entries) {
-      const card = document.createElement('button'); card.type = 'button'; card.className = 'entry-card';
-      const date = document.createElement('time'); date.dateTime = item.date; date.textContent = formatDate(item.date);
-      const words = document.createElement('span'); words.className = 'card-words'; words.textContent = item.words;
-      const bottom = document.createElement('span'); bottom.className = 'card-bottom';
-      const speaker = document.createElement('span'); speaker.className = 'card-speaker'; speaker.textContent = item.speaker || '誰の言葉かは未記入';
-      const open = document.createElement('span'); open.className = 'card-open'; open.textContent = '読む 〉';
-      bottom.append(speaker,open); card.append(date,words,bottom);
-      card.addEventListener('click',()=> { location.hash = `entry/${encodeURIComponent(item.id)}`; });
-      $('entries').append(card);
-    }
+    for (const item of entries) $('entries').append(makeCard(item));
+    renderCalendar();
+    applyMode();
     try { $('add').textContent = localStorage.getItem(DRAFT) ? '書きかけの言葉を続ける' : '＋ 言葉を残す'; } catch { /* Reading error already visible. */ }
   }
   function setFormTexts(editing) {
@@ -94,7 +166,7 @@
       const item = findEntry(hashId(hash,'entry/'));
       currentId = item ? item.id : null;
       if (!item) { view = 'list'; notice('この記録が見つかりませんでした。一覧から選び直してください。',true); }
-      else { $('read-date').textContent = formatDate(item.date); for (const f of ['words','speaker','thoughts']) $(`read-${f}`).textContent = item[f] || 'まだ書いていません'; }
+      else { const [yy,mm] = item.date.split('-').map(Number); calYear = yy; calMonth = mm-1; selDay = item.date; $('read-date').textContent = formatDate(item.date); for (const f of ['words','speaker','thoughts']) $(`read-${f}`).textContent = item[f] || 'まだ書いていません'; }
     }
     if (view === 'list') renderList();
     for (const v of ['list','form','detail']) $(`${v}-view`).hidden = view !== v;
